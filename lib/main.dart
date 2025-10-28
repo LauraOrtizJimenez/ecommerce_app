@@ -6,6 +6,7 @@ import 'screens/cliente_dashboard.dart';
 import 'services/api_service.dart';
 import 'models/user.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'screens/carrito_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

@@ -372,5 +372,92 @@ class ApiService {
     return false;
   }
 }
+    // ============================================================
+  // 🔹 CARRITO LOCAL (solo frontend)
+  // ============================================================
+
+  static const _cartKey = 'carrito_local';
+
+  /// Guarda un producto en el carrito local por 30 minutos
+  static Future<void> addToCart(Producto producto, int cantidad) async {
+    final prefs = await SharedPreferences.getInstance();
+    final existing = prefs.getStringList(_cartKey) ?? [];
+
+    // Expira en 30 minutos
+    final expiry = DateTime.now().add(Duration(minutes: 30)).toIso8601String();
+
+    final item = jsonEncode({
+      'id': producto.id,
+      'nombre': producto.nombre,
+      'empresa': producto.empresa,
+      'precio': producto.precio,
+      'cantidad': cantidad,
+      'expiry': expiry,
+    });
+
+    existing.add(item);
+    await prefs.setStringList(_cartKey, existing);
+    print('✅ Producto agregado al carrito: ${producto.nombre}');
+  }
+
+  /// Obtiene todos los productos válidos (no expirados)
+  static Future<List<Map<String, dynamic>>> getCart() async {
+    final prefs = await SharedPreferences.getInstance();
+    final items = prefs.getStringList(_cartKey) ?? [];
+    final now = DateTime.now();
+
+    final valid = <Map<String, dynamic>>[];
+    for (var item in items) {
+      final data = jsonDecode(item);
+      final expiry = DateTime.parse(data['expiry']);
+      if (expiry.isAfter(now)) valid.add(data);
+    }
+
+    // Actualizar carrito sin expirados
+    await prefs.setStringList(
+        _cartKey, valid.map((e) => jsonEncode(e)).toList());
+
+    print('🛒 Carrito actual: $valid');
+    return valid;
+  }
+
+  /// Elimina un producto por ID
+  static Future<void> removeFromCart(int id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final items = prefs.getStringList(_cartKey) ?? [];
+    final updated =
+        items.where((item) => jsonDecode(item)['id'] != id).toList();
+
+    await prefs.setStringList(_cartKey, updated);
+    print('🗑️ Producto eliminado del carrito (id: $id)');
+  }
+
+  /// Vacía completamente el carrito
+  static Future<void> clearCart() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_cartKey);
+    print('🧹 Carrito vaciado');
+  }
+
+  /// Confirma el carrito → crea pedidos reales en backend
+  static Future<bool> confirmarCarrito() async {
+    final carrito = await getCart();
+    bool ok = true;
+
+    for (var item in carrito) {
+      final success = await crearPedido(
+        item['empresa'] ?? '',
+        item['id'],
+        item['cantidad'],
+        (item['precio'] as num).toDouble(),
+      );
+      if (!success) ok = false;
+    }
+
+    if (ok) await clearCart();
+    print(ok ? '✅ Pedido confirmado' : '⚠️ Error al confirmar pedido');
+    return ok;
+  }
+
 
 }

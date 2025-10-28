@@ -6,6 +6,7 @@ class Producto {
   int stock;
   final int empresaId;
   final String? empresa; // nombre de la empresa (puede venir del backend)
+  int cantidad; // 👉 nueva propiedad para manejar cantidad en carrito
 
   Producto({
     required this.id,
@@ -15,6 +16,7 @@ class Producto {
     required this.stock,
     required this.empresaId,
     this.empresa,
+    this.cantidad = 1, // valor por defecto
   });
 
   factory Producto.fromJson(Map<String, dynamic> json) => Producto(
@@ -27,6 +29,7 @@ class Producto {
         stock: json['stock'] ?? 0,
         empresaId: json['empresaId'] ?? json['EmpresaId'] ?? 0,
         empresa: json['empresa'] ?? json['Empresa'] ?? null,
+        cantidad: json['cantidad'] ?? 1,
       );
 
   Map<String, dynamic> toJsonCreate() => {
@@ -37,6 +40,30 @@ class Producto {
         'stock': stock,
         'empresaId': empresaId,
         'empresa': empresa,
+        'cantidad': cantidad,
       };
+
+  // 👉 nuevo método para copiar producto con cambios (como cantidad)
+  Producto copyWith({
+    int? id,
+    String? nombre,
+    String? datos,
+    double? precio,
+    int? stock,
+    int? empresaId,
+    String? empresa,
+    int? cantidad,
+  }) {
+    return Producto(
+      id: id ?? this.id,
+      nombre: nombre ?? this.nombre,
+      datos: datos ?? this.datos,
+      precio: precio ?? this.precio,
+      stock: stock ?? this.stock,
+      empresaId: empresaId ?? this.empresaId,
+      empresa: empresa ?? this.empresa,
+      cantidad: cantidad ?? this.cantidad,
+    );
+  }
 }
 
